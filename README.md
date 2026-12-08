@@ -7,20 +7,20 @@
 
 # Mave for Drupal
 
-### Your video library, inside Drupal.
+### Your video library in Drupal
 
 Browse, upload and embed Mave videos through Drupal Media Library and CKEditor 5.
 Videos stay in Mave; Drupal stores the references you choose for your content.
 
-[Installation](#installation) · [Configuration](#configuration) ·
-[Contribute](CONTRIBUTING.md)
+[Installation](#installation) · [Add a video](#add-a-video) ·
+[Drupal.org project](https://www.drupal.org/project/mave)
 
 ## From library to page
 
-- **Browse:** folders first, library search and video previews.
-- **Upload:** send videos directly to Mave with upload and processing progress.
-- **Publish:** insert videos through Media Library, with previews in CKEditor 5.
-- **Customize:** set a player theme and color globally or per video.
+- **Browse** the Mave library with folders first, search, and video previews.
+- **Upload** directly to Mave and follow upload and processing progress.
+- **Embed** through Media Library and preview the video in CKEditor 5.
+- **Customize** the player theme and color globally or per video.
 
 <table>
   <tr>
@@ -57,11 +57,16 @@ drush cr
 2. Grant editors the Mave browse/upload permissions and relevant media permissions.
 3. Add **Media Library** to your CKEditor 5 toolbar, enable **Embed media** in the
    text format, and allow the **Mave Video** media type.
-4. Choose **Insert Media → Mave Video**, select a video and insert it.
 
 The API key stays on the Drupal server. Browser components, videos and playback
 analytics use the configured Mave services. See [configuration and data flow](docs/configuration.md)
 for endpoint overrides, key storage and self-hosting.
+
+## Add a video
+
+In CKEditor, choose **Insert Media → Mave Video**, select a video, and choose
+**Continue → Insert video**. You can also add a Mave Video from the Media
+administration page and reuse it across your content.
 
 ## Contributing and security
 
