@@ -43,7 +43,7 @@ mave-player.mave-video {
   width: 100%;
 }
 .mave-toolbar .button,
-.mave-pagination .button,
+.mave-picker .mave-pagination .button,
 .mave-library-state .button {
   margin: 0;
 }
@@ -87,117 +87,206 @@ mave-player.mave-video {
   color: var(--color-gray-600, #55565b);
   font-size: 0.875rem;
 }
+.mave-library-results {
+  display: flex;
+  flex-direction: column;
+  height: clamp(180px, 42vh, 380px);
+  height: clamp(180px, 42dvh, 380px);
+}
+.mave-library-viewport {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+.mave-library-results[aria-busy="true"] .mave-library-viewport {
+  overflow: hidden;
+}
 .mave-grid {
   display: grid;
-  overflow-y: auto;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
-  max-height: 380px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(210px, calc((100% - 36px) / 4))), 1fr));
+  align-content: start;
   padding: 5px;
-  gap: 16px;
+  gap: 12px;
 }
 .mave-card {
   position: relative;
-  display: flex;
   overflow: hidden;
-  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
   margin: 0;
   padding: 0;
   cursor: pointer;
   text-align: start;
   color: inherit;
-  border: 1px solid var(--color-gray-300, #d3d4d9);
-  border-radius: 2px;
-  background: var(--color-white, #fff);
+  border: 0;
+  border-radius: 8px;
+  background: var(--color-gray-100, #edeff5);
   font: inherit;
+  aspect-ratio: 16 / 9;
 }
 .mave-card:hover {
-  border-color: var(--color-link, #003ecc);
-  box-shadow: inset 0 0 0 1px var(--color-link, #003ecc);
+  background: var(--color-gray-200, #e1e3e9);
 }
 .mave-card[aria-pressed="true"] {
-  border-color: var(--color-link, #003ecc);
-  background: var(--color-blue-050, #f3f4ff);
-  box-shadow: inset 0 0 0 2px var(--color-link, #003ecc);
+  outline: 2px solid var(--color-link, #003ecc);
+  outline-offset: -2px;
 }
-.mave-card:focus-visible,
+.mave-card:focus-visible {
+  outline: 3px solid var(--color-focus, #26a769);
+  outline-offset: -3px;
+}
 .mave-breadcrumb-link:focus-visible,
 .mave-preview summary:focus-visible {
   outline: 3px solid var(--color-focus, #26a769);
   outline-offset: 2px;
 }
 .mave-thumbnail {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  background: var(--color-gray-100, #edeff5);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.mave-thumbnail::before {
+  width: 20px;
+  height: 24px;
+  content: "";
+  background: var(--color-gray-600, #55565b);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 .mave-thumbnail img {
   position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
-.mave-folder::before {
-  width: 42px;
-  height: 32px;
-  content: "";
+.mave-card-title {
+  display: block;
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.mave-card:not(.mave-card--folder) .mave-card-title {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 16px 8px 7px;
+  color: #fff;
+  background: linear-gradient(transparent, rgb(0, 0, 0, 0.85));
+}
+.mave-card--folder {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  padding: 8px;
+  text-align: center;
+}
+.mave-card--folder .mave-card-title {
+  max-width: 100%;
+}
+.mave-folder-icon {
+  width: 24px;
+  height: 19px;
   border-radius: 2px;
   background: var(--color-gray-600, #55565b);
   clip-path: polygon(0 0, 40% 0, 50% 16%, 100% 16%, 100% 100%, 0 100%);
 }
-.mave-card-title {
-  display: block;
-  padding: 12px;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
+.mave-folder-count {
+  color: var(--color-gray-600, #55565b);
+  font-size: 0.75rem;
+}
+.mave-skeleton-card {
+  cursor: default;
+  background: #ededef;
+}
+.mave-skeleton-card::after {
+  position: absolute;
+  content: "";
+  transform: translateX(-110%);
+  animation: mave-skeleton-shimmer 1.7s ease-in-out infinite;
+  background: linear-gradient(100deg, transparent 20%, rgb(255, 255, 255, 0.78) 48%, transparent 76%);
+  inset: 0;
+}
+@keyframes mave-skeleton-shimmer {
+  to {
+    transform: translateX(110%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mave-skeleton-card::after {
+    animation: none;
+  }
 }
 .mave-card-check {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  display: grid;
-  place-items: center;
-  box-sizing: border-box;
-  width: 20px;
-  height: 20px;
-  border: 1px solid var(--color-gray-600, #55565b);
-  border-radius: 2px;
-  background: var(--color-white, #fff);
+  display: none;
 }
 .mave-card[aria-pressed="true"] .mave-card-check {
-  border-color: var(--color-link, #003ecc);
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-start: 8px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
   background: var(--color-link, #003ecc);
-}
-.mave-card[aria-pressed="true"] .mave-card-check::after {
-  content: "✓";
   color: #fff;
+}
+.mave-card-check::after {
+  content: "✓";
   font-size: 15px;
   line-height: 1;
 }
 .mave-duration {
   position: absolute;
-  right: 6px;
-  bottom: 6px;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
   padding: 2px 5px;
   color: #fff;
-  border-radius: 2px;
+  border-radius: 4px;
   background: #232429;
   font-size: 0.75rem;
 }
-.mave-no-thumbnail {
-  color: var(--color-gray-600, #55565b);
-  font-size: 0.875rem;
+.mave-library-footer {
+  min-height: 2.5rem;
+  margin-block-start: 20px;
 }
 .mave-pagination {
   display: flex;
   align-items: center;
-  justify-content: center;
-  margin-block-start: 20px;
-  gap: 16px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mave-pagination[hidden] {
+  display: none;
+}
+.mave-pagination [aria-live] {
+  min-width: 84px;
+  text-align: center;
+}
+.mave-pagination [aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.55;
+}
+.mave-library-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  padding: 8px;
+  overflow-wrap: anywhere;
+}
+.mave-library-error .button {
+  margin: 0;
 }
 .mave-loading,
 .mave-library-state {
@@ -215,6 +304,9 @@ mave-player.mave-video {
 .mave-library-state h3,
 .mave-library-state p {
   margin: 0;
+}
+.mave-library-state {
+  min-height: 100%;
 }
 .mave-picker .ajax-progress__throbber.mave-spinner {
   position: static;

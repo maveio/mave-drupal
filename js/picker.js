@@ -20,6 +20,7 @@
     let page = 1;
     let path = [];
     let requestNumber = 0;
+    let displayedPage;
     let searchTimer;
     let searchCache;
     let uploader;
@@ -56,7 +57,21 @@
     status.hidden = true;
     const grid = el('div', 'mave-grid');
     grid.setAttribute('aria-label', t('Mave videos and folders'));
-    const loadingView = makeLoader(t('Loading Mave library…'));
+    const results = el('div', 'mave-library-results');
+    const viewport = el('div', 'mave-library-viewport');
+    const loadingStatus = el('span', 'visually-hidden');
+    loadingStatus.setAttribute('role', 'status');
+    const loadingView = el('div', 'mave-grid mave-library-skeleton');
+    loadingView.setAttribute('aria-hidden', 'true');
+    for (let index = 0; index < 12; index += 1) {
+      loadingView.append(el('div', 'mave-card mave-skeleton-card'));
+    }
+    const libraryError = el(
+      'div',
+      'mave-library-error messages messages--error',
+    );
+    libraryError.setAttribute('role', 'alert');
+    libraryError.hidden = true;
     const libraryState = el('div', 'mave-library-state');
     libraryState.setAttribute('role', 'status');
     libraryState.hidden = true;
@@ -116,15 +131,9 @@
     const location = el('div', 'mave-location');
     location.append(breadcrumbs, resultCount);
     toolbar.append(searchField);
-    box.append(
-      toolbar,
-      status,
-      progress,
-      location,
-      loadingView,
-      libraryState,
-      grid,
-    );
+    viewport.append(grid, loadingView, libraryState);
+    results.append(libraryError, viewport);
+    box.append(toolbar, status, progress, location, loadingStatus, results);
     root.append(box, preview);
     const addButton = root.closest('form')?.querySelector('.mave-continue');
     function updateSelection() {
@@ -350,6 +359,7 @@
       grid.replaceChildren();
       items.forEach((item) => {
         const folder = isCollection(item);
+        const name = item.name || item.id;
         const card = button(
           '',
           () => {
@@ -368,76 +378,105 @@
               select(item);
             }
           },
-          'mave-card',
+          folder ? 'mave-card mave-card--folder' : 'mave-card',
         );
         card.dataset.id = item.id;
+        card.title = name;
         card.setAttribute(
           'aria-label',
-          (folder ? t('Open folder: ') : t('Select video: ')) +
-            (item.name || item.id),
+          (folder ? t('Open folder: ') : t('Select video: ')) + name,
         );
-        const poster = el(
-          'span',
-          folder ? 'mave-thumbnail mave-folder' : 'mave-thumbnail',
-        );
-        if (!folder) {
+        const title = el('span', 'mave-card-title', name);
+        if (folder) {
+          const icon = el('span', 'mave-folder-icon');
+          icon.setAttribute('aria-hidden', 'true');
+          card.append(icon, title);
+          if (typeof item.video_count === 'number') {
+            const count = Drupal.formatPlural(
+              item.video_count,
+              '1 video',
+              '@count videos',
+            );
+            card.append(el('span', 'mave-folder-count', count));
+          }
+        } else {
           card.setAttribute('aria-pressed', String(input.value === item.id));
+          const poster = el('span', 'mave-thumbnail');
+          poster.setAttribute('aria-hidden', 'true');
           const image = el('img');
-          image.src = thumbnail(item.id);
           image.alt = '';
           image.loading = 'lazy';
-          image.addEventListener(
-            'error',
-            () => {
-              image.remove();
-              poster.append(el('span', 'mave-no-thumbnail', t('No thumbnail')));
-            },
-            { once: true },
-          );
+          image.addEventListener('error', () => image.remove(), { once: true });
+          image.src = thumbnail(item.id);
           const check = el('span', 'mave-card-check');
-          check.setAttribute('aria-hidden', 'true');
           poster.append(image, check);
           const duration = durationLabel(item.duration);
           if (duration) {
             poster.append(el('span', 'mave-duration', duration));
           }
+          card.append(poster, title);
         }
-        poster.setAttribute('aria-hidden', 'true');
-        card.append(
-          poster,
-          el('span', 'mave-card-title', item.name || item.id),
-        );
         grid.append(card);
       });
     }
     const pager = el('nav', 'mave-pagination');
     pager.setAttribute('aria-label', t('Library pages'));
+    const footer = el('div', 'mave-library-footer');
     pager.hidden = true;
-    const previous = button(t('Previous'), () => {
-      page -= 1;
-      load();
-    });
+    const previous = button(t('Previous'), () => goToPage(-1));
     const pageLabel = el('span');
-    const next = button(t('Next'), () => {
-      page += 1;
-      load();
-    });
+    pageLabel.setAttribute('aria-live', 'polite');
+    const next = button(t('Next'), () => goToPage(1));
     pager.append(previous, pageLabel, next);
-    box.append(pager);
-    function startLoading() {
+    footer.append(pager);
+    box.append(footer);
+    function goToPage(offset) {
+      if (loading || !displayedPage) return;
+      const requestedPage = displayedPage.page + offset;
+      if (requestedPage < 1 || requestedPage > displayedPage.pages) return;
+      page = requestedPage;
+      load();
+    }
+    function currentCollection() {
+      return path.length ? path[path.length - 1].id : settings.rootCollection;
+    }
+    function libraryScope(query) {
+      return query
+        ? `search:${query}`
+        : `collection:${currentCollection() || ''}`;
+    }
+    function showPager(scope) {
+      const view = displayedPage?.scope === scope ? displayedPage : undefined;
+      pager.hidden = !view || view.pages <= 1;
+      previous.setAttribute(
+        'aria-disabled',
+        String(loading || !view || view.page <= 1),
+      );
+      next.setAttribute(
+        'aria-disabled',
+        String(loading || !view || view.page >= view.pages),
+      );
+      if (view) {
+        pageLabel.textContent = t('Page @page of @pages', {
+          '@page': view.page,
+          '@pages': view.pages,
+        });
+      }
+    }
+    function startLoading(query) {
+      const scope = libraryScope(query);
       loading = true;
-      loadingView.querySelector('.mave-loading-label').textContent =
-        search.value.trim()
-          ? t('Searching Mave library…')
-          : t('Loading Mave library…');
+      viewport.scrollTop = 0;
+      loadingStatus.textContent = query
+        ? t('Searching Mave library…')
+        : t('Loading Mave library…');
       loadingView.hidden = false;
+      libraryError.hidden = true;
       libraryState.hidden = true;
       grid.hidden = true;
-      grid.setAttribute('aria-busy', 'true');
-      pager.hidden = true;
-      resultCount.textContent = '';
-      previous.disabled = true;
-      next.disabled = true;
+      results.setAttribute('aria-busy', 'true');
+      if (displayedPage?.scope !== scope) resultCount.textContent = '';
+      showPager(scope);
       renderBreadcrumbs();
       updateSelection();
     }
@@ -453,7 +492,8 @@
       requestNumber += 1;
       const number = requestNumber;
       const query = search.value.trim().toLowerCase();
-      startLoading();
+      const scope = libraryScope(query);
+      startLoading(query);
       try {
         let items;
         let pages;
@@ -480,10 +520,7 @@
           pages = Math.max(1, Math.ceil(total / 24));
           items = matches.slice((page - 1) * 24, page * 24);
         } else {
-          const collection = path.length
-            ? path[path.length - 1].id
-            : settings.rootCollection;
-          const data = await fetchPage(collection, page);
+          const data = await fetchPage(currentCollection(), page);
           items = data.data || [];
           total = data.total_items ?? items.length;
           pages = Math.max(1, data.total_pages || 1);
@@ -494,15 +531,9 @@
             item && validId(item.id) && (isVideo(item) || isCollection(item)),
         );
         render(items);
-        grid.scrollTop = 0;
+        viewport.scrollTop = 0;
         grid.hidden = items.length === 0;
-        previous.disabled = page <= 1;
-        next.disabled = page >= pages;
-        pager.hidden = pages <= 1;
-        pageLabel.textContent = t('Page @page of @pages', {
-          '@page': page,
-          '@pages': pages,
-        });
+        displayedPage = { scope, page, pages, hasItems: items.length > 0 };
         resultCount.textContent = query
           ? Drupal.formatPlural(total, '1 video', '@count videos')
           : Drupal.formatPlural(total, '1 item', '@count items');
@@ -522,17 +553,26 @@
               : null,
           );
       } catch (error) {
-        if (!disposed && number === requestNumber)
+        if (disposed || number !== requestNumber) return;
+        const retry = button(t('Try again'), load);
+        if (displayedPage?.scope === scope && displayedPage.hasItems) {
+          grid.hidden = false;
+          libraryError.replaceChildren(el('span', '', error.message), retry);
+          libraryError.hidden = false;
+        } else {
           showLibraryState(
             t('Could not load the library'),
             error.message,
-            button(t('Try again'), load),
+            retry,
           );
+        }
       } finally {
         if (!disposed && number === requestNumber) {
           loading = false;
           loadingView.hidden = true;
-          grid.removeAttribute('aria-busy');
+          loadingStatus.textContent = '';
+          results.removeAttribute('aria-busy');
+          showPager(scope);
           updateSelection();
         }
       }
@@ -543,7 +583,7 @@
         clearTimeout(searchTimer);
         // Invalidate the old response immediately, including during debounce.
         requestNumber += 1;
-        startLoading();
+        startLoading(search.value.trim().toLowerCase());
         searchTimer = setTimeout(() => {
           page = 1;
           load();
@@ -577,6 +617,7 @@
     else {
       toolbar.hidden = true;
       location.hidden = true;
+      footer.hidden = true;
       loadingView.hidden = true;
       grid.hidden = true;
       showLibraryState(
