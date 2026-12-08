@@ -94,9 +94,9 @@ mave-player.mave-video {
   height: clamp(180px, 42dvh, 380px);
 }
 .mave-library-viewport {
+  overflow: auto;
   flex: 1;
   min-height: 0;
-  overflow: auto;
   scrollbar-gutter: stable;
 }
 .mave-library-results[aria-busy="true"] .mave-library-viewport {
@@ -166,11 +166,11 @@ mave-player.mave-video {
 .mave-card-title {
   display: block;
   overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-size: 0.875rem;
   font-weight: 500;
   line-height: 1.4;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 .mave-card:not(.mave-card--folder) .mave-card-title {
   position: absolute;
@@ -228,15 +228,15 @@ mave-player.mave-video {
 }
 .mave-card[aria-pressed="true"] .mave-card-check {
   position: absolute;
-  inset-block-start: 8px;
-  inset-inline-start: 8px;
   display: grid;
   place-items: center;
   width: 22px;
   height: 22px;
+  color: #fff;
   border-radius: 50%;
   background: var(--color-link, #003ecc);
-  color: #fff;
+  inset-block-start: 8px;
+  inset-inline-start: 8px;
 }
 .mave-card-check::after {
   content: "✓";
@@ -259,9 +259,9 @@ mave-player.mave-video {
 }
 .mave-pagination {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  flex-wrap: wrap;
   gap: 8px;
 }
 .mave-pagination[hidden] {
