@@ -13,66 +13,24 @@ name `mave`, Composer name `drupal/mave` and package type `drupal-module`.
 Its Drupal repository is `git@git.drupal.org:project/mave.git`; GitHub remains
 at `https://github.com/maveio/mave-drupal`.
 
-## First public release
+## Release a new version
 
-1. Create a personal Drupal.org account and verify its email. Open the profile's
-   **DrupalCode access** tab, choose the Git username, then sign into
-   `git.drupalcode.org` and accept its contributor terms. Register an SSH public
-   key there (or configure a repository-scoped HTTPS token locally). Create a
-   **Module project** on Drupal.org.
-   Choose **Full project**; sandbox projects are deprecated. Add the maintainers,
-   description, Drupal compatibility and links to documentation.
-2. Follow the project's Version control instructions. The GitHub repository is
-   `https://github.com/maveio/mave-drupal`; its default development branch is
-   `main`. Add Drupal's repository as another remote and push a release branch
-   such as `1.0.x`. Keep both repositories on the same reviewed source. The
-   included GitLab CI file uses Drupal's official templates.
-3. Let the hosted pipeline complete and resolve its failures. Test on a clean
-   Drupal site, including browse, upload, editor preview and anonymous playback.
-   Check slow/failing services and window resizing in a separate browser. Record
-   the tested Drupal/PHP versions, service environment and browser-component
-   version in the release notes. Identify any integration checks still pending
-   in a beta. Before a stable release, verify the complete workflow against the
-   intended production Mave endpoints with a pinned component build.
-   Keep Composer installation in the README and source checkout instructions in
-   CONTRIBUTING.md. Publish the same release commit to both repositories.
-4. Start with a pre-release such as `1.0.0-beta1`. After tagging, create its
-   release on the project page. Drupal generates the downloads and Composer
-   distribution. Do not hard-code `version`, `project` or `datestamp` into
-   `mave.info.yml`; Drupal's packaging adds release metadata.
-5. Verify the published version resolves from
-   `https://packages.drupal.org/8` in a clean Drupal project. A Git tag alone
-   does not publish the Composer package; complete the Drupal.org release form
-   and wait for its generated downloads and package metadata. Remove `@beta`
-   from the README's installation command when publishing a stable release.
+1. Merge the reviewed changes on GitHub and wait for the Drupal 11 and 12 checks.
+2. Push that commit to the Drupal repository's version branch (currently
+   `1.0.x`) and wait for its GitLab pipeline. Use the same commit on GitHub and
+   Drupal.org.
+3. Before a stable release, test browsing, upload and processing, the CKEditor
+   preview, and anonymous playback against the intended Mave endpoints. Record
+   the Drupal, PHP and component versions tested in the release notes.
+4. Push a new version tag to the Drupal repository. Select the tag in
+   **Add new release** on the [project page](https://www.drupal.org/project/mave)
+   and save the release notes. Drupal.org builds the downloads and Composer
+   package.
+5. Verify the version installs from `https://packages.drupal.org/8` in a clean
+   project and mark the new release supported on Drupal.org.
 
-## Stable 1.0.0 release
-
-The first beta is already published as `1.0.0-beta1`. Prepare `1.0.0` from
-the updated source rather than renaming or moving that existing tag.
-
-1. Review the Drupal 12 changes from [issue #3628107](https://www.drupal.org/project/mave/issues/3628107).
-   The hooks use class implementations, with legacy shims for Drupal 11.0.
-   Composer and `mave.info.yml` must declare the same core compatibility.
-2. Require green GitHub and Drupal GitLab pipelines for the release commit.
-   The GitHub matrix covers Drupal 11.4.14 and the current Drupal 12.0.x development
-   branch; the latter checks upcoming compatibility, not a final release.
-3. Complete the browser smoke test from step 3 above, including a real upload,
-   processing, selection, CKEditor preview and anonymous playback against the
-   intended Mave endpoints. Record the component build and results. Automated
-   module tests do not replace this integration check.
-4. Change the README install command to `composer require 'drupal/mave:^1.0'`
-   and remove its upcoming-release note in the release commit. Publish that
-   same commit to GitHub and Drupal's
-   `1.0.x` branch, tag `1.0.0`, then create a stable Drupal.org release. Use the
-   prepared notes in [CHANGELOG.md](../CHANGELOG.md), updating their heading
-   and adding the release date when published.
-5. Verify a clean Composer installation of `drupal/mave:1.0.0`, module
-   enablement and the media workflow. Set the release as recommended/supported
-   on Drupal.org. Update the project description's Drupal/PHP requirements.
-
-Keep the README's `@beta` command until the stable package is actually being
-published; it still describes the currently available release.
+Keep `version`, `project`, and `datestamp` out of `mave.info.yml`. Drupal.org
+sets those fields when it packages the release.
 
 The automated tests currently cover install-time media configuration, route
 permissions and CSRF, key isolation, API validation and errors, JWT generation,
@@ -105,9 +63,8 @@ advisory process; it is not itself a report of a vulnerability.
    receive advisory coverage. Verify the project and release actually show
    the coverage shield before changing any coverage claims in documentation.
 
-A stable `1.0.0` can be published before review finishes, but it will not
-remove the coverage warning by itself. Plan time for volunteer review, which
-can take weeks; reviewing three other applications can qualify for priority.
+Stable releases can be published while the advisory coverage review is in
+progress. Drupal.org displays coverage after the project has opted in.
 
 ## Official references
 
